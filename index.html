@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Custom Typing Challenge</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364);
+        background-size: 400% 400%;
+        animation: gradientBG 10s ease infinite;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        min-height: 100vh;
+        color: #e0e0e0;
+    }
+    @keyframes gradientBG {
+        0% {background-position: 0% 50%;}
+        50% {background-position: 100% 50%;}
+        100% {background-position: 0% 50%;}
+    }
+    h1 {
+        color: #00e6ff;
+        text-shadow: 0 0 10px #00e6ff;
+    }
+    .container {
+        background: rgba(20, 20, 20, 0.95);
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0,255,200,0.3);
+        width: 100%;
+        max-width: 450px;
+    }
+    input {
+        flex: 1;
+        padding: 15px;
+        font-size: 20px;
+        border-radius: 5px;
+        border: 2px solid #00e6ff;
+        background: #0d1b1e;
+        color: #00e6ff;
+        box-sizing: border-box;
+    }
+    input:focus {
+        outline: none;
+        border-color: #00ff88;
+        box-shadow: 0 0 10px #00ff88;
+    }
+    .btn {
+        padding: 15px;
+        font-size: 18px;
+        background: #00e6ff;
+        color: black;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-left: 5px;
+        min-width: 100px;
+        box-shadow: 0 0 10px #00e6ff;
+        transition: 0.2s;
+    }
+    .btn:hover {
+        background: #00ff88;
+        box-shadow: 0 0 15px #00ff88;
+    }
+    #startBtn {
+        width: 100%;
+        margin-top: 10px;
+    }
+    .word-list {
+        margin-bottom: 20px;
+        min-height: 100px;
+        border: 1px dashed #00e6ff;
+        border-radius: 5px;
+        padding: 5px;
+        background: #0b1a1d;
+    }
+    .word-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px;
+        background: #111;
+        border-radius: 5px;
+        margin-bottom: 5px;
+        color: #fff;
+    }
+    .checked {
+        color: #00ff88;
+        font-weight: bold;
+        text-shadow: 0 0 5px #00ff88;
+    }
+    .success-message {
+        margin-top: 15px;
+        color: #00ff88;
+        font-weight: bold;
+        display: none;
+        text-align: center;
+        text-shadow: 0 0 5px #00ff88;
+    }
+    .input-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .button-row {
+        display: none;
+        gap: 10px;
+        margin-top: 10px;
+        justify-content: space-between;
+    }
+    #actionBtnGame {
+        flex: 1;
+        font-size: 22px;
+        padding: 20px;
+        background: #00ff88;
+        color: black;
+    }
+    #clearBtn {
+        flex: 1;
+        font-size: 22px;
+        padding: 20px;
+        background: #ff0055;
+        color: white;
+        box-shadow: 0 0 10px #ff0055;
+    }
+    .error-message {
+        color: #ff5555;
+        margin-top: 5px;
+        font-size: 14px;
+        display: none;
+    }
+</style>
+</head>
+<body>
+
+<h1>KEYBOARD TYPING GAME</h1>
+
+<div class="container">
+    <div class="word-list" id="wordList"></div>
+    <p id="instructions">Add words to put in the list, then press "Start Game".</p>
+
+    <div class="input-row" id="inputRow">
+        <input type="text" id="mainInput" placeholder="Type here..." autofocus>
+        <button class="btn" id="actionBtn">Add</button>
+    </div>
+
+    <div class="button-row" id="buttonRow">
+        <button class="btn" id="actionBtnGame">Enter</button>
+        <button class="btn" id="clearBtn">Clear</button>
+    </div>
+
+    <p class="error-message" id="errorMessage"></p>
+
+    <button class="btn" id="startBtn">Start Game</button>
+
+    <div class="success-message" id="successMessage">
+        🎉 Congratulations! You've completed all words!
+    </div>
+</div>
+
+<script>
+let setupPhase = true;
+let words = [];
+let completed = [];
+
+const mainInput = document.getElementById('mainInput');
+const wordList = document.getElementById('wordList');
+const instructions = document.getElementById('instructions');
+const successMessage = document.getElementById('successMessage');
+const startBtn = document.getElementById('startBtn');
+const actionBtn = document.getElementById('actionBtn');
+const actionBtnGame = document.getElementById('actionBtnGame');
+const clearBtn = document.getElementById('clearBtn');
+const errorMessage = document.getElementById('errorMessage');
+const inputRow = document.getElementById('inputRow');
+const buttonRow = document.getElementById('buttonRow');
+
+renderList();
+
+actionBtn.addEventListener('click', function() {
+    const val = mainInput.value.trim();
+    if (!val) return;
+
+    if (words.some(w => w.toLowerCase() === val.toLowerCase())) {
+        showError("The word is already in the list.");
+        mainInput.value = '';
+        return;
+    }
+    hideError();
+    words.push(val);
+    completed.push(false);
+    renderList();
+    mainInput.value = '';
+});
+
+actionBtnGame.addEventListener('click', function() {
+    const val = mainInput.value.trim();
+    if (!val) return;
+
+    hideError();
+    const index = words.findIndex((w, i) => w === val && !completed[i]);
+    if (index !== -1) {
+        completed[index] = true;
+        renderList();
+        mainInput.value = '';
+        checkWin();
+    } else {
+        mainInput.value = '';
+    }
+});
+
+clearBtn.addEventListener('click', function() {
+    mainInput.value = mainInput.value.slice(0, -1);
+    mainInput.focus();
+});
+
+startBtn.addEventListener('click', function() {
+    if (words.length === 0) {
+        alert("Please add at least one word before starting the game.");
+        return;
+    }
+    setupPhase = false;
+    hideError();
+    mainInput.value = '';
+    mainInput.focus();
+
+    inputRow.style.display = 'block';
+    actionBtn.style.display = 'none';
+    buttonRow.style.display = 'flex';
+    errorMessage.style.display = 'none';
+
+    instructions.textContent = "Now type your words to mark them complete!";
+    startBtn.style.display = 'none';
+
+    renderList();
+});
+
+function renderList() {
+    wordList.innerHTML = '';
+    if (words.length === 0) {
+        wordList.innerHTML = "<p style='text-align:center; color:#555;'>No words yet</p>";
+        return;
+    }
+    words.forEach((word, i) => {
+        const div = document.createElement('div');
+        div.className = 'word-item';
+        if (setupPhase) {
+            div.textContent = word;
+        } else {
+            div.innerHTML = completed[i]
+                ? `<span class="checked">${word}</span> ✅`
+                : `<span>${word}</span> ⬜`;
+        }
+        wordList.appendChild(div);
+    });
+}
+
+function checkWin() {
+    if (completed.every(c => c)) {
+        successMessage.style.display = 'block';
+        mainInput.disabled = true;
+        actionBtnGame.disabled = true;
+        clearBtn.disabled = true;
+    }
+}
+
+function showError(msg) {
+    errorMessage.textContent = msg;
+    errorMessage.style.display = 'block';
+}
+
+function hideError() {
+    errorMessage.style.display = 'none';
+}
+</script>
+
+</body>
+</html>
